@@ -83,7 +83,7 @@
       when: not geoip_stat.stat.exists
 
     - name: Build staging container image
-      command: podman build -t "{{ image_name }}" "{{ staging_dir }}"
+      command: podman build --pull=newer -t "{{ image_name }}" "{{ staging_dir }}"
       changed_when: true
 
     - name: Initialise database (idempotent)

@@ -1,17 +1,17 @@
-# Fixed by digest so what enters the build is what a pull request reviewed.
-# Dependabot proposes the new one. It must be the digest of the multi-architecture
-# index of "latest", not the one of a single architecture, and "latest" has to stay:
-# the dated tags of this registry only carry some architectures each, so one of
-# them can lack arm64.
-FROM registry.opensuse.org/opensuse/tumbleweed:latest@sha256:8d75d2997058df2cd0821d07e17a285b4548e77781a88c0dae8d1b17dbca3c1b
+# "latest" without a digest: openSUSE deletes the digests of previous "latest"
+# images within days, so a pinned one soon stops building. The dated tags of
+# this registry only carry some architectures each (one can lack arm64), so
+# they are no alternative. Builds use --pull=newer, so each one starts from
+# the current "latest".
+FROM registry.opensuse.org/opensuse/tumbleweed:latest
 
 # Tumbleweed is a rolling release: installing today's packages on top of an
 # older base image leaves mismatched libraries (ffmpeg fails to start), so
-# bring the base up to date first. This means the digest fixes the starting
-# point, not the packages: this layer takes them from the repositories when it
-# is built, and stays cached until the digest or this step changes. Updating the
-# digest is therefore what brings a newer yt-dlp: YouTube answers 403 to stream
-# URLs obtained with a yt-dlp that is a few months old.
+# bring the base up to date first. This layer takes the packages from the
+# repositories when it is built, and stays cached until the base image or this
+# step changes. A new base image is therefore what brings a newer yt-dlp:
+# YouTube answers 403 to stream URLs obtained with a yt-dlp that is a few
+# months old.
 
 # Packman Essentials provides a full-featured ffmpeg build (libx264, libx265, etc.)
 # which the standard OpenSUSE package omits due to patent restrictions.

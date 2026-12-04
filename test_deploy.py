@@ -17,9 +17,19 @@ GIT_ENV = {
 }
 
 
-def test_base_image_is_fixed_by_digest():
+def test_base_image_is_multiarch_latest_without_digest():
+    # openSUSE deletes old "latest" digests within days, and its dated tags
+    # can lack arm64: only plain "latest" keeps building.
     text = (SCRIPT.parents[2] / "Containerfile").read_text()
-    assert re.search(r"(?m)^FROM \S+:\S+@sha256:[0-9a-f]{64}$", text)
+    froms = re.findall(r"(?m)^FROM (\S+)", text)
+    assert froms == ["registry.opensuse.org/opensuse/tumbleweed:latest"]
+
+
+@pytest.mark.parametrize("path", ["ansible/deploy.yml", "ansible/staging.yml"])
+def test_playbooks_build_from_the_current_base_image(path):
+    text = (SCRIPT.parents[2] / path).read_text()
+    builds = re.findall(r"podman build[^\n]*", text)
+    assert builds and all("--pull=newer" in b for b in builds)
 
 
 def git(cwd, *args):
@@ -120,6 +130,7 @@ def test_new_commit_on_main_is_built_once_and_restarted(host):
     host.run()
     assert len(host.builds()) == 1
     assert "localhost/powerlifting:latest" in host.builds()[0]
+    assert "--pull=newer" in host.builds()[0]
     assert "systemctl --user restart powerlifting" in host.calls()
     assert git(host.prod, "rev-parse", "HEAD") == sha
 
