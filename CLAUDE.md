@@ -20,20 +20,22 @@ Workflows en `.github/workflows/`:
 | `tests.yml` | Cualquier push o PR | Ejecuta `ruff check .` y los tests |
 | `staging.yml` | PR hacia `main` abierta o actualizada, o manual | Escribe la rama en `deploy-state`. Al cerrar una PR deja `none` solo si staging estaba en esa rama |
 
-Dependabot (`.github/dependabot.yml`) revisa cada mes `pip`, `docker` y `github-actions`.
+Dependabot (`.github/dependabot.yml`) revisa cada mes `pip` y `github-actions`.
 Sus PR pasan los tests, no tocan staging y no se fusionan solas. Las alertas de
 seguridad van aparte y abren PR en cuanto aparecen.
 
 ### Imagen base
 
-El `FROM` va fijado con `tumbleweed:latest@sha256:…`, el digest del índice
-multiarquitectura. No uses una etiqueta con fecha: cada una lleva solo algunas
+El `FROM` usa `tumbleweed:latest` **sin digest**: openSUSE borra en pocos días los
+digests de los `latest` anteriores (pasó con el de la #60 en 11 días) y la CI dejaba
+de compilar. Tampoco sirve una etiqueta con fecha: cada una lleva solo algunas
 arquitecturas y puede faltar arm64. `tests.yml` compila la imagen en arm64 y la arranca.
 
-El digest no fija los paquetes: `zypper dup` los toma de los repositorios al compilar
-y esa capa queda en caché hasta que cambie el digest o ese paso. Producción recompila
-al fusionar, así que su imagen no es la misma que la de staging. Actualizar el digest
-es lo que trae un `yt-dlp` nuevo: si YouTube empieza a dar 403, adelanta esa PR.
+Todas las compilaciones (`powerlifting-deploy.sh` y los playbooks) usan
+`podman build --pull=newer`, así que parten del `latest` del momento. Si la imagen
+base cambió, la capa de `zypper dup` se rehace y entra un `yt-dlp` nuevo; si no,
+se reutiliza la caché. Producción recompila al fusionar, así que su imagen no es la
+misma que la de staging. Si YouTube empieza a dar 403, basta con volver a desplegar.
 
 ### Elegir la rama de staging
 
