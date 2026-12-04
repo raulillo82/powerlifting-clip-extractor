@@ -262,6 +262,11 @@
               ssl_certificate_key /etc/nginx/ssl/raulillo82.key;
               ssl_protocols       TLSv1.2 TLSv1.3;
               ssl_ciphers         HIGH:!aNULL:!MD5;
+              # Hybrid post-quantum key exchange first, then classical
+              # fallbacks. Pinned so an OpenSSL default change cannot drop
+              # X25519MLKEM768. This is the default server for :443, so its
+              # groups also apply to the other vhosts (staging.*).
+              ssl_ecdh_curve      X25519MLKEM768:X25519:P-384:P-256;
 
               # Covers every app on this host. Inherited by the locations as
               # long as they define no add_header of their own.
@@ -342,6 +347,26 @@
                   proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
                   proxy_set_header   X-Forwarded-Proto $scheme;
                   proxy_set_header   X-Forwarded-Prefix /elo;
+                  proxy_connect_timeout 5s;
+                  proxy_read_timeout 30;
+              }
+
+              # Separate project (myfitnesspal, weekly nutrition report);
+              # its app listens on 127.0.0.1:5005.
+              location = /informe_nutricion {
+                  return 302 /informe_nutricion/;
+              }
+
+              location /informe_nutricion/ {
+                  client_max_body_size 64k;
+                  proxy_pass         http://127.0.0.1:5005/;
+                  proxy_http_version 1.1;
+                  proxy_set_header   Connection "";
+                  proxy_set_header   Host              $host;
+                  proxy_set_header   X-Real-IP         $remote_addr;
+                  proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
+                  proxy_set_header   X-Forwarded-Proto $scheme;
+                  proxy_set_header   X-Forwarded-Prefix /informe_nutricion;
                   proxy_connect_timeout 5s;
                   proxy_read_timeout 30;
               }
